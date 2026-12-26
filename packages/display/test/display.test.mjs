@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { HostRegion } from "../../../test/fixtures/host-region.mjs";
-import { piDisplay, primeDisplay, updateOmpDiagramOverlay } from "../dist/index.js";
+import { piDisplay, primeDisplay } from "../dist/index.js";
 import { StackComponent, TextComponent, tuiSpecifier } from "../dist/shared.js";
 import { truncateWithoutHost } from "../dist/truncate.js";
 
@@ -248,28 +248,4 @@ test("invalidate reaches nested children and tolerates a host child without it",
   assert.doesNotThrow(() => root.invalidate());
   assert.equal(cleared, 1);
   root.render(8);
-});
-
-test("the OMP overlay invalidates the content it wraps", () => {
-  let overlay;
-  const ui = {
-    expanded: true,
-    getToolsExpanded() {
-      return this.expanded;
-    },
-    setToolsExpanded(value) {
-      this.expanded = value;
-    },
-    custom(factory) {
-      overlay = factory({ terminal: { rows: 40 } }, colored, { matches: () => false }, () => {});
-      return Promise.resolve(undefined);
-    },
-  };
-  const context = { ui, setInterval: () => {} };
-  const image = { path: "/not-a-session-artifact.png", widthPx: 4, heightPx: 4 };
-  updateOmpDiagramOverlay(context, { image, title: "preview" }, true);
-  assert.ok(overlay !== undefined, "the overlay should have been created");
-  const region = new HostRegion(overlay);
-  region.render(80);
-  assert.doesNotThrow(() => region.invalidate());
 });

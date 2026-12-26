@@ -100,10 +100,11 @@ leaves usable text intact and adds a note. An explicit SVG save still fails if n
 produced. An explicit PNG save writes no empty file when rasterization fails.
 
 Pi switches from Unicode to D2 source when its default tool row expands. It prints the full PNG
-URL in both views and makes it clickable with OSC 8 where supported. OMP 19 replaced the TUI image API.
-The renderer keeps Unicode in the transcript and prints the full `file:///` URL when it has a
-PNG. The terminal decides whether the URL is clickable. Older OMP versions with the legacy
-image API still support the PNG overlay.
+URL in both views and makes it clickable with OSC 8 where supported. Current OMP uses image nodes
+and the host's shared blob registry to show PNGs inline, without writing graphics escapes itself.
+Its default switches between image and source on expansion; explicit image requests retain the
+picture. A missing or invalid PNG falls back to text. Terminals without graphics show the image's
+title and file URL; explicit Unicode remains available.
 
 Each host bundle names only its own TUI package. `tuiSpecifier` resolves from the real host entry
 point first so the renderer shares the host's image state. The literal import lets a compiled
@@ -163,9 +164,10 @@ omp --no-extensions -e ./packages/plugin/dist/extension-omp.js
 
 Run `pnpm build` again after editing, because the hosts load the bundle.
 
-Run a diagram with the `architecture` profile. In Pi and OMP 19, check that the Unicode diagram
-has a PNG file URL beneath it. In Pi, expand the row to see its D2 source. In OMP 19, press `Ctrl+O` to
-show the latest D2 definition above the editor, then press it again to hide it.
+Run a diagram with the `architecture` profile. Pi shows Unicode and a PNG file URL; expansion
+shows its D2 source. Current OMP shows an inline PNG and file URL; expansion switches an automatic
+view to source and diagnostics. Check both graphics-capable terminal rendering and native Tern.
+Explicit `unicode` and `source` requests must not display an image.
 
 Or install the working copy:
 

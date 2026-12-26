@@ -9,7 +9,7 @@ export type {
   DisplayTheme,
   RenderOptions,
 } from "./contracts.js";
-export { isOmpRenderContext, ompDisplay, updateOmpDiagramOverlay } from "./omp.js";
+export { isOmpRenderContext, ompDisplay } from "./omp.js";
 export { piDisplay } from "./pi.js";
 export {
   displayLoaded,

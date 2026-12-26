@@ -172,13 +172,14 @@ Pi shows Unicode by default. Press `Ctrl+O` to show the D2 definition and press 
 return to the diagram. When PNG generation succeeds, both views show the full `file:///` URL.
 Click it in a terminal that supports hyperlinks, or copy it into a browser.
 
-OMP 19 replaced the terminal UI API this extension used to display PNGs inline. The transcript
-shows the Unicode diagram instead. When PNG generation succeeds, the full `file:///` URL appears
-below the diagram. Click it if your terminal recognizes file URLs, or copy it into a browser.
+Current OMP shows an inline PNG by default, using its own image transport and sizing for
+graphics-capable terminals and native Tern surfaces. Previews fit within 100 columns and 20 rows.
+Press `Ctrl+O` to replace an automatic preview with its D2 source and diagnostics; press it again
+to return to the picture. Explicit image requests keep the picture when expanded.
 
-Press `Ctrl+O` to show the latest diagram's D2 definition above the editor. Press it again to
-hide the source. This works even when no PNG was generated and does not take keyboard focus.
-Older OMP versions with the legacy image API use `Ctrl+O` for a PNG overlay instead.
+Both hosts show the full `file:///` PNG URL when available. Open it for a larger view.
+A terminal without graphics shows the image's title instead; request `render: "unicode"` for
+the text diagram. If the PNG is missing or invalid, OMP falls back to the text diagram.
 
 Per-call overrides remain available when the user requests another method:
 
@@ -202,8 +203,8 @@ is on the user's screen, so it is not repeated here.` Saved paths and generation
 it, so a conversation full of diagrams costs about what a conversation of text costs. Print, RPC,
 and JSON modes have no row to draw, so there the Unicode diagram is the result text.
 
-Expanding a result replaces Unicode with PNG where supported and adds the display mode, profile,
-D2 version, file paths, diagnostics, and source.
+Expanding a result adds the display mode, profile, D2 version, file paths, diagnostics, and source.
+Automatic views switch to source; explicit image requests retain the PNG.
 
 ## Where files go
 

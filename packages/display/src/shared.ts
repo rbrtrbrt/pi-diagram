@@ -162,10 +162,65 @@ let tui: TuiModule | undefined;
 let tuiLoading: Promise<void> | undefined;
 
 type NodeFactory = (kind: string, props: Record<string, unknown>) => { readonly kind: string };
-let ompNodes: { jsx: NodeFactory; nativeRendering: () => boolean } | undefined;
+let ompNodes:
+  | { jsx: NodeFactory; registerBlob: (bytes: Uint8Array, mime: string) => string }
+  | undefined;
 
-export function nativeNodeFactory(): NodeFactory | undefined {
-  return ompNodes?.nativeRendering() ? ompNodes.jsx : undefined;
+/** Current OMP draws the same nodes in both terminal and native backends. */
+export function ompNodeFactory(): NodeFactory | undefined {
+  return ompNodes?.jsx;
+}
+
+/** Validate and register a private PNG once; the host owns image transport and placement. */
+export function createOmpImage(
+  image: DisplayImage,
+  title: string | undefined,
+  state: Record<string, unknown>,
+): { readonly kind: string } | undefined {
+  const nodes = ompNodes;
+  if (nodes === undefined || !isSessionArtifactPath(image.path)) return undefined;
+  try {
+    const cached = state.diagramBlob;
+    let id: string;
+    if (isRecord(cached) && cached.path === image.path && typeof cached.id === "string") {
+      id = cached.id;
+    } else {
+      const bytes = readFileSync(image.path);
+      if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return undefined;
+      const checked = parseRenderedPng(bytes, {
+        widthPx: image.widthPx,
+        heightPx: image.heightPx,
+      });
+      id = nodes.registerBlob(checked.png, "image/png");
+      state.diagramBlob = { path: image.path, id };
+    }
+    return nodes.jsx("image", {
+      blob: id,
+      w: image.widthPx,
+      h: image.heightPx,
+      alt: title ?? "D2 diagram",
+      max: { w: "100ch", h: "20lines" },
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/** Resolve from the host entry, never from a checkout's unrelated UI installation. */
+async function loadOmpBlobs(entry: string | undefined): Promise<unknown> {
+  const name = "@oh-my-pi/pi-tui/native/blobs";
+  if (entry !== undefined) {
+    try {
+      return await import(pathToFileURL(createRequire(entry).resolve(name)).href);
+    } catch {}
+  }
+  // Optional host module: Pi does not provide it, so a static import would break Pi.
+  // Compiled OMP supplies it through its host-module resolver.
+  try {
+    return await import(name);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Resolve from the host so its TUI version wins. */
@@ -188,24 +243,23 @@ export function tuiSpecifier(entry: string | undefined): string | undefined {
 
 /** Load the host TUI and run its terminal detection before the first render. */
 export function primeDisplay(): Promise<void> {
-  if (tui !== undefined) {
+  if (tui !== undefined || ompNodes !== undefined) {
     return Promise.resolve();
   }
   if (tuiLoading !== undefined) {
     return tuiLoading;
   }
   const specifier = tuiSpecifier(process.argv[1]);
-  tuiLoading = loadTui(specifier).then((module) => {
+  tuiLoading = loadTui(specifier).then(async (module) => {
     tui = parseTuiModule(module);
-    if (
-      isRecord(module) &&
-      typeof module.jsx === "function" &&
-      typeof module.nativeRendering === "function"
-    ) {
-      ompNodes = {
-        jsx: module.jsx as NodeFactory,
-        nativeRendering: module.nativeRendering as () => boolean,
-      };
+    if (isRecord(module) && typeof module.jsx === "function") {
+      const blobs = await loadOmpBlobs(specifier);
+      if (isRecord(blobs) && typeof blobs.registerBlob === "function") {
+        ompNodes = {
+          jsx: module.jsx as NodeFactory,
+          registerBlob: blobs.registerBlob as (bytes: Uint8Array, mime: string) => string,
+        };
+      }
     }
     readCapabilities(module);
   });
@@ -279,12 +333,6 @@ export function createImage(
   } catch {
     return undefined;
   }
-}
-
-export function imageUrl(image: DisplayImage): string | undefined {
-  return currentCapabilities()?.hyperlinks === true && isSessionArtifactPath(image.path)
-    ? pathToFileURL(image.path).href
-    : undefined;
 }
 
 function hyperlink(text: string, url: string): string {

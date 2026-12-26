@@ -37,7 +37,6 @@ import {
   piDisplay,
   primeDisplay,
   type RenderOptions,
-  updateOmpDiagramOverlay,
 } from "@mcuste/pi-diagram-display";
 import { type Static, type TLiteral, type TSchema, type TUnion, Type } from "typebox";
 import { textAsset } from "./assets.js";
@@ -376,7 +375,7 @@ function pathsFor(details: DiagramToolDetails): readonly string[] {
 function expandedLines(details: DiagramToolDetails, displayedAs: DisplayedAs): readonly string[] {
   const version = details.d2Version === undefined ? "" : `, D2 ${details.d2Version}`;
   const selection =
-    details.requested === "auto" ? "Default view Unicode" : `Requested ${details.requested}`;
+    details.requested === "auto" ? "Automatic view" : `Requested ${details.requested}`;
   const lines = [
     `${selection}; shown as ${DRAWN[displayedAs]}, profile ${details.profile}${version}`,
     ...pathsFor(details),
@@ -455,11 +454,6 @@ export function registerDiagramTools(
         },
         renderer,
         rasterizer,
-      );
-      updateOmpDiagramOverlay(
-        context,
-        { image: rendering.image, title: rendering.title, source: rendering.source },
-        (parameters.render ?? "auto") === "auto",
       );
       return {
         content: [{ type: "text", text: contentFor(rendering, drawnHere) }],

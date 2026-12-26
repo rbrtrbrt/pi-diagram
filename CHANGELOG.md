@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Current Oh My Pi renders PNG diagrams inline using its terminal and native image support.
+
+### Changed
+
+- Oh My Pi defaults to an image preview; expanding an automatic view shows its D2 source
+  and diagnostics. Explicit image, Unicode and source selections remain available.
+- Removed the obsolete Oh My Pi PNG overlay and source-widget polling.
+
 ## [0.8.0] - 2026-11-30
 
 ### Added
